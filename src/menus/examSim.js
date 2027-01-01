@@ -38,6 +38,9 @@ function shuffle(arr) {
 // sitting. A difficulty drill (`all`) instead walks every exercise in the tier,
 // still level-ordered — the point there is to cover the band, not to reproduce
 // an exam, and one-per-level would leave most of the set unseen.
+//
+// Within a level, exercises never passed before come first, then those most
+// due for review.
 function buildLadder(bank, { all = false } = {}) {
   const byLevel = new Map();
   for (const ex of bank) {
@@ -48,7 +51,7 @@ function buildLadder(bank, { all = false } = {}) {
   const levels = [...byLevel.keys()].sort((a, b) => a - b);
   const out = [];
   for (const lvl of levels) {
-    const picked = shuffle(byLevel.get(lvl));
+    const picked = stats.reviewOrder(shuffle(byLevel.get(lvl)));
     for (const exercise of (all ? picked : picked.slice(0, 1))) {
       out.push({ level: lvl, exercise });
     }
@@ -250,6 +253,7 @@ async function run(module, examCfg) {
         if (grader.passed(r)) {
           console.log(`  ${c.green(c.bold('✓ ' + t('sim.passed')))}`);
           console.log('');
+          stats.recordExamPass(step.exercise.bank, step.exercise.id);
           results.push({ ...step.exercise, level: step.level, passed: true, attempts });
           done = true;
         } else {

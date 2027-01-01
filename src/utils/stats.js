@@ -157,6 +157,43 @@ function recordExam({ graded, passedCount, allPassed, maxLevelPassed }) {
   flush();
 }
 
+// Days to wait before reviewing an exercise again, after its 1st, 2nd, 3rd...
+// successful review (Ebbinghaus-style spacing). The last interval repeats.
+const REVIEW_DAYS = [1, 2, 4, 7, 15, 30];
+
+// Days until a passed exercise is due for review; zero or less means due.
+function daysUntilReview(review, now) {
+  const step = Math.min(review.passes, REVIEW_DAYS.length) - 1;
+  const elapsed = daysBetween(isoDay(new Date(review.last)), isoDay(now));
+  return REVIEW_DAYS[step] - elapsed;
+}
+
+// Remember a passed exam exercise, keyed `bank/id`. Passing it again before it
+// is due doesn't lengthen the interval, so cramming can't fake retention.
+function recordExamPass(bank, id, now = new Date()) {
+  const s = load();
+  const key = `${bank}/${id}`;
+  const prev = (s.examReviews || {})[key];
+  let passes = 1;
+  if (prev) passes = prev.passes + (daysUntilReview(prev, now) <= 0 ? 1 : 0);
+  s.examReviews = { ...s.examReviews, [key]: { passes, last: now.getTime() } };
+  flush();
+}
+
+// Order exercises for practice: never passed first (in the given order), then
+// passed ones by how soon they are due, most overdue first. Ties go to the one
+// practised least recently.
+function reviewOrder(exercises, now = new Date()) {
+  const reviews = load().examReviews || {};
+  const reviewOf = (ex) => reviews[`${ex.bank}/${ex.id}`];
+  const passed = exercises.filter(reviewOf).sort((a, b) => {
+    const ra = reviewOf(a);
+    const rb = reviewOf(b);
+    return daysUntilReview(ra, now) - daysUntilReview(rb, now) || ra.last - rb.last;
+  });
+  return [...exercises.filter((ex) => !reviewOf(ex)), ...passed];
+}
+
 function recordFeedback() {
   const s = load();
   s.feedbackSent = (s.feedbackSent || 0) + 1;
@@ -186,6 +223,6 @@ module.exports = {
   bumpPatchNotes, bumpSettings, bumpAchievementsView,
   bumpLanguageSwitch, bumpNameChange,
   recordTestRun, recordNorminetteRun, recordComplianceRun,
-  recordExam, recordFeedback,
+  recordExam, recordExamPass, reviewOrder, recordFeedback,
   unlockAchievement,
 };
