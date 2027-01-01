@@ -42,6 +42,7 @@ const DEFAULT_STATS = {
   examExercisesPassed: 0,
   examPerfectRuns: 0,
   examLevel4Passes: 0,
+  examSolved: [],
   feedbackSent: 0,
   achievements: [],
 };

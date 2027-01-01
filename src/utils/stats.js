@@ -157,6 +157,29 @@ function recordExam({ graded, passedCount, allPassed, maxLevelPassed }) {
   flush();
 }
 
+// Exam exercises passed at least once, keyed `bank/id`. Drives unsolvedFirst.
+function recordExamSolved(bank, id) {
+  const s = load();
+  const key = `${bank}/${id}`;
+  s.examSolved = Array.isArray(s.examSolved) ? s.examSolved : [];
+  if (!s.examSolved.includes(key)) {
+    s.examSolved = [...s.examSolved, key];
+    flush();
+  }
+}
+
+// Move exercises never passed before to the front, keeping the given order
+// within each half. Once everything is solved this is a no-op.
+function unsolvedFirst(exercises) {
+  const s = load();
+  const solved = new Set(Array.isArray(s.examSolved) ? s.examSolved : []);
+  const isSolved = (ex) => solved.has(`${ex.bank}/${ex.id}`);
+  return [
+    ...exercises.filter((ex) => !isSolved(ex)),
+    ...exercises.filter(isSolved),
+  ];
+}
+
 function recordFeedback() {
   const s = load();
   s.feedbackSent = (s.feedbackSent || 0) + 1;
@@ -186,6 +209,6 @@ module.exports = {
   bumpPatchNotes, bumpSettings, bumpAchievementsView,
   bumpLanguageSwitch, bumpNameChange,
   recordTestRun, recordNorminetteRun, recordComplianceRun,
-  recordExam, recordFeedback,
+  recordExam, recordExamSolved, unsolvedFirst, recordFeedback,
   unlockAchievement,
 };

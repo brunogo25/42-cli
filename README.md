@@ -176,8 +176,8 @@ Python for everything after. It works like the real thing:
 
 1. **Choose** how many exercises (1–5) and the difficulty: **ascending** (easy → hard)
    or a **fixed level** (1–4).
-2. The CLI picks random exercises and scaffolds a fresh `exam-<timestamp>/` folder,
-   one subject per exercise.
+2. The CLI picks random exercises — ones you haven't passed yet come first — and
+   scaffolds a fresh `exam-<timestamp>/` folder, one subject per exercise.
 3. **Solve them** in your editor.
 4. **Grade** each one: C solutions are compiled with `-Wall -Wextra -Werror` and run
    against hidden test cases; Python solutions are executed and checked — and you can
