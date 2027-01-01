@@ -64,7 +64,7 @@ function selectExercises(bank, levels) {
   const byLevel = { 1: [], 2: [], 3: [], 4: [] };
   for (const ex of bank) byLevel[clampLevel(ex.difficulty)].push(ex);
   for (const k of Object.keys(byLevel)) {
-    byLevel[k] = stats.unsolvedFirst(shuffle(byLevel[k]));
+    byLevel[k] = stats.reviewOrder(shuffle(byLevel[k]));
   }
 
   const used = new Set();
@@ -133,7 +133,7 @@ async function gradeEntry(session, entry) {
     const s = grader.summarize(r);
     if (s) console.log(s);
     passed = grader.passed(r);
-    if (passed) stats.recordExamSolved(entry.bank, entry.specId);
+    if (passed) stats.recordExamPass(entry.bank, entry.specId);
   });
   return passed;
 }
